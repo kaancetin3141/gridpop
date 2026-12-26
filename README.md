@@ -174,8 +174,8 @@ start a 15 second surge of the same kind.
 ### Coins and the shop
 
 Finishing the Daily Challenge pays coins (`20 + 10 per star + score / 200`),
-first completion of the day only. Watching a short rewarded ad (currently a
-clearly labelled simulation that a real ad SDK can replace) pays 20 coins.
+first completion of the day only. Watching a short rewarded ad (a
+labelled simulation, hidden in release builds until a real ad SDK replaces it) pays 20 coins.
 
 #### Streak ladder
 

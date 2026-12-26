@@ -53,7 +53,7 @@ AppServices buildServices() {
     daily: DailyService(storage),
     wallet: WalletController(storage),
     inventory: InventoryController(storage),
-    ads: const AdRewardService(),
+    ads: const AdRewardService(available: true),
     achievements: AchievementsController(storage),
   );
 }

@@ -459,7 +459,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       context,
       cost: cost,
       canAfford: services.wallet.coins >= cost,
-      adAvailable: true,
+      adAvailable: services.ads.available,
     );
     _reviveDialogOpen = false;
     if (!mounted) {

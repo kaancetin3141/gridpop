@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'app.dart';
@@ -32,7 +33,7 @@ Future<void> main() async {
   final DailyService daily = DailyService(storage);
   final WalletController wallet = WalletController(storage);
   final InventoryController inventory = InventoryController(storage);
-  const AdRewardService ads = AdRewardService();
+  const AdRewardService ads = AdRewardService(available: !kReleaseMode);
   final AchievementsController achievements = AchievementsController(storage);
   await achievements.syncFromStats(stats);
 

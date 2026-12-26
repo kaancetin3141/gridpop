@@ -92,6 +92,9 @@ class GameController extends ChangeNotifier {
   Timer? _deadWatchdog;
   DateTime? _startedAt;
   int _elapsedBeforePause = 0;
+
+  /// Day whose board is being played: a run may end after midnight.
+  String _dailyKey = '';
   bool _statsSaved = false;
 
   /// The second chance is offered at most once per run.
@@ -705,6 +708,7 @@ class GameController extends ChangeNotifier {
     _inputLocked = false;
     _pendingRefill = false;
     _runId++;
+    _dailyKey = _daily.currentDateKey;
     final GameModeConfig config = mode.config;
     final int size = mode == GameMode.classic
         ? (boardSize ?? _preferredBoardSize)
@@ -718,7 +722,7 @@ class GameController extends ChangeNotifier {
 
     _generator = PieceGenerator(
       random: mode == GameMode.daily
-          ? (_daily.generatorForToday())
+          ? (_daily.generatorFor(_dailyKey))
           : (random ?? SeededRandom(DateTime.now().microsecondsSinceEpoch)),
     );
 
@@ -770,8 +774,8 @@ class GameController extends ChangeNotifier {
     if (_state.phase != GamePhase.paused) {
       return;
     }
-    _startedAt =
-        DateTime.now().subtract(Duration(seconds: _elapsedBeforePause));
+    // [_elapsedSeconds] already adds the time before the pause.
+    _startedAt = DateTime.now();
     _state = _state.copyWith(phase: GamePhase.playing);
     if (_state.mode.config.isTimed) {
       _startTimer();
@@ -856,12 +860,18 @@ class GameController extends ChangeNotifier {
         finalScore,
         _state.mode.config.starThresholds,
       );
-      final bool firstCompletionToday = !_daily.isCompletedToday;
-      await _guardVoid(() => _daily.submit(score: finalScore, stars: stars));
-      if (firstCompletionToday && finalScore > 0) {
+      // A zero score run pays nothing, so it must not use up the day's reward.
+      final bool unpaid = (_daily.resultFor(_dailyKey)?.score ?? 0) == 0;
+      await _guardVoid(() => _daily.submit(
+            score: finalScore,
+            stars: stars,
+            dateKey: _dailyKey,
+          ));
+      if (unpaid && finalScore > 0) {
         // Consecutive days pay more: the ladder is read *after* the submit, so
         // today already counts towards the streak it is paid for.
-        final int streakBonus = StreakConfig.bonusForStreak(_daily.streak);
+        final int streakBonus =
+            StreakConfig.bonusForStreak(_daily.streakAt(_dailyKey));
         coinsEarned = CoinConfig.dailyBase +
             stars * CoinConfig.dailyPerStar +
             finalScore ~/ CoinConfig.dailyScoreStep +

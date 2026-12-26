@@ -12,7 +12,13 @@ import '../core/theme/app_theme.dart';
 /// The flow is production shaped (countdown -> claim -> reward) so a real ad
 /// SDK can replace [_SimulatedAdDialog] later without touching the callers.
 class AdRewardService {
-  const AdRewardService();
+  const AdRewardService({required this.available});
+
+  /// Whether rewarded ads may be offered.
+  ///
+  /// The simulation must not reach players, so store builds pass `false` until
+  /// a real ad SDK replaces it. Callers hide every ad button then.
+  final bool available;
 
   /// Shows one rewarded ad. Completes with `true` when the viewer watched long
   /// enough to earn the reward.
