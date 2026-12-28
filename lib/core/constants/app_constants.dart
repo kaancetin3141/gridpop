@@ -92,6 +92,12 @@ class CoinConfig {
 
   /// Coins granted for watching a rewarded ad.
   static const int adReward = 20;
+
+  /// Coins for finishing an Adventure level the first time.
+  static const int adventureBase = 10;
+
+  /// Coins per Adventure star that was not earned before.
+  static const int adventurePerStar = 5;
 }
 
 /// Seven day ladder paid on top of the Daily Challenge coins for playing on

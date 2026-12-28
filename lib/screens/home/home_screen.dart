@@ -6,16 +6,19 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/utils/score_format.dart';
+import '../../game/adventure/adventure_level.dart';
 import '../../game/models/game_mode.dart';
 import '../../state/app_scope.dart';
 import '../../widgets/animations/motion.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/buttons/game_buttons.dart';
 import '../../widgets/logo_mark.dart';
+import '../adventure/adventure_screen.dart';
 import '../daily/daily_screen.dart';
 import '../game/game_screen.dart';
 import '../how_to_play/how_to_play_screen.dart';
 import '../leaderboard/leaderboard_screen.dart';
+import '../quests/quests_screen.dart';
 import '../settings/settings_screen.dart';
 import '../shop/shop_screen.dart';
 import '../stats/stats_screen.dart';
@@ -38,6 +41,8 @@ class HomeScreen extends StatelessWidget {
           services.daily,
           services.wallet,
           services.achievements,
+          services.adventure,
+          services.quests,
         ]),
         builder: (BuildContext context, Widget? child) {
           final int best = services.stats.highScore;
@@ -79,6 +84,36 @@ class HomeScreen extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 12),
+              MenuTile(
+                icon: Icons.map_rounded,
+                label: strings.t('modes.adventure'),
+                subtitle: '${strings.t('adventure.level')} '
+                    '${services.adventure.currentLevel}/'
+                    '${AdventureCatalog.count}',
+                tint: AppColors.amber,
+                onTap: () {
+                  services.audio.play(GameSound.buttonClick);
+                  _openAdventure(context);
+                },
+              ),
+              MenuTile(
+                icon: Icons.checklist_rounded,
+                label: strings.t('quests.title'),
+                subtitle: strings.t(
+                  services.quests.claimableCount > 0
+                      ? 'quests.ready'
+                      : 'quests.hint',
+                ),
+                tint: AppColors.coral,
+                onTap: () {
+                  services.audio.play(GameSound.buttonClick);
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (BuildContext context) => const QuestsScreen(),
+                    ),
+                  );
+                },
+              ),
               MenuTile(
                 icon: Icons.grid_view_rounded,
                 label: strings.t('home.modes'),
@@ -230,6 +265,14 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  void _openAdventure(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const AdventureScreen(),
+      ),
+    );
+  }
+
   Future<void> _openModes(BuildContext context, AppServices services) async {
     final AppStrings strings = AppStrings.of(context);
     final GameMode? mode = await showModalBottomSheet<GameMode>(
@@ -252,6 +295,10 @@ class HomeScreen extends StatelessWidget {
           builder: (BuildContext context) => const DailyScreen(),
         ),
       );
+      return;
+    }
+    if (mode == GameMode.adventure) {
+      _openAdventure(context);
       return;
     }
     _openGame(context, services, mode);
@@ -628,12 +675,14 @@ class _ModeSheet extends StatelessWidget {
       GameMode.daily: Icons.today_rounded,
       GameMode.timeAttack: Icons.timer_rounded,
       GameMode.zen: Icons.self_improvement_rounded,
+      GameMode.adventure: Icons.map_rounded,
     };
     const Map<GameMode, Color> tints = <GameMode, Color>{
       GameMode.classic: AppColors.indigo,
       GameMode.daily: AppColors.magenta,
       GameMode.timeAttack: AppColors.coral,
       GameMode.zen: AppColors.mint,
+      GameMode.adventure: AppColors.amber,
     };
 
     return Container(
@@ -646,33 +695,35 @@ class _ModeSheet extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Container(
-              width: 44,
-              height: 4,
-              decoration: BoxDecoration(
-                color: palette.outline,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(strings.t('modes.title'),
-                style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: AppSpacing.lg),
-            for (final GameMode mode in GameMode.values)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: MenuTile(
-                  icon: icons[mode] ?? Icons.extension_rounded,
-                  label: strings.t(mode.labelKey),
-                  subtitle: strings.t(mode.descriptionKey),
-                  tint: tints[mode],
-                  onTap: () => onPlay(mode),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Container(
+                width: 44,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: palette.outline,
+                  borderRadius: BorderRadius.circular(4),
                 ),
               ),
-          ],
+              const SizedBox(height: AppSpacing.lg),
+              Text(strings.t('modes.title'),
+                  style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: AppSpacing.lg),
+              for (final GameMode mode in GameMode.values)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: MenuTile(
+                    icon: icons[mode] ?? Icons.extension_rounded,
+                    label: strings.t(mode.labelKey),
+                    subtitle: strings.t(mode.descriptionKey),
+                    tint: tints[mode],
+                    onTap: () => onPlay(mode),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

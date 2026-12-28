@@ -420,6 +420,7 @@ flutter test
 | `test/board_analyzer_test.dart` | drop anchors, move detection, hint quality, generator fairness and difficulty |
 | `test/game_controller_test.dart` | run lifecycle, moves, rotation, pause, game over, second chance, Zen refill, restart, records, daily, hints, coins, power-ups |
 | `test/economy_test.dart` | wallet add/spend/persist, inventory add/consume/persist, shop catalogue |
+| `test/adventure_test.dart` | gems, level fairness (a bot wins every level), stars and coins, weekly quests, result copy, dialogs in both languages |
 | `test/achievements_test.dart` | catalogue integrity, engine thresholds, mode gating, controller persist/sync/reset |
 | `test/persistence_test.dart` | storage round trips, settings, stats, leaderboard ranking, daily seeds, formatting, localisation |
 | `test/audit_test.dart` | full function audit: date keys, storage, stats, daily streak/prune/ladder, leaderboard ranks, achievements, wallet, inventory, settings reset, pure logic, revive/smash tools, controller guards |

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/score_format.dart';
+import '../../../core/utils/share_text.dart';
 import '../../../game/models/game_event.dart';
 import '../../../widgets/animations/motion.dart';
 import '../../../widgets/buttons/game_buttons.dart';
@@ -16,6 +18,7 @@ Future<void> showGameOverDialog(
   required GameEndSummary summary,
   required Future<void> Function() onRetry,
   required Future<void> Function() onMenu,
+  Future<void> Function()? onNext,
 }) {
   return showDialog<void>(
     context: context,
@@ -25,6 +28,7 @@ Future<void> showGameOverDialog(
       summary: summary,
       onRetry: onRetry,
       onMenu: onMenu,
+      onNext: onNext,
     ),
   );
 }
@@ -34,16 +38,25 @@ class _GameOverDialog extends StatelessWidget {
     required this.summary,
     required this.onRetry,
     required this.onMenu,
+    this.onNext,
   });
 
   final GameEndSummary summary;
   final Future<void> Function() onRetry;
   final Future<void> Function() onMenu;
 
+  /// Set when a won Adventure level has a next one.
+  final Future<void> Function()? onNext;
+
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = AppPalette.of(context);
     final AppStrings strings = AppStrings.of(context);
+
+    void retry() {
+      Navigator.of(context).pop();
+      onRetry();
+    }
 
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 28),
@@ -63,7 +76,14 @@ class _GameOverDialog extends StatelessWidget {
                   PopIn(
                     delay: const Duration(milliseconds: 60),
                     child: Text(
-                      strings.t('game.gameOver'),
+                      strings.t(
+                        summary.level == null
+                            ? 'game.gameOver'
+                            : summary.levelWon
+                                ? 'adventure.won'
+                                : 'adventure.lost',
+                      ),
+                      textAlign: TextAlign.center,
                       style:
                           Theme.of(context).textTheme.headlineMedium?.copyWith(
                                 fontWeight: FontWeight.w900,
@@ -105,14 +125,29 @@ class _GameOverDialog extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xl),
                   _SummaryGrid(summary: summary),
                   const SizedBox(height: AppSpacing.xl),
-                  PrimaryButton(
-                    label: strings.t('common.retry'),
-                    icon: Icons.refresh_rounded,
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      onRetry();
-                    },
-                  ),
+                  if (onNext != null) ...<Widget>[
+                    PrimaryButton(
+                      label: strings.t('adventure.next'),
+                      icon: Icons.arrow_forward_rounded,
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        onNext!();
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    SoftButton(
+                      label: strings.t('common.retry'),
+                      icon: Icons.refresh_rounded,
+                      onPressed: retry,
+                    ),
+                  ] else
+                    PrimaryButton(
+                      label: strings.t('common.retry'),
+                      icon: Icons.refresh_rounded,
+                      onPressed: retry,
+                    ),
+                  const SizedBox(height: AppSpacing.md),
+                  _ShareButton(summary: summary),
                   const SizedBox(height: AppSpacing.md),
                   SoftButton(
                     label: strings.t('common.menu'),
@@ -151,10 +186,54 @@ class _GameOverDialog extends StatelessWidget {
               ),
             ),
           ),
-          if (summary.isNewRecord)
+          if (summary.isNewRecord || summary.levelWon)
             const Positioned.fill(child: ConfettiBurst()),
         ],
       ),
+    );
+  }
+}
+
+/// Copies the result as text. The button itself confirms the copy, because a
+/// toast would sit behind the dialog.
+class _ShareButton extends StatefulWidget {
+  const _ShareButton({required this.summary});
+
+  final GameEndSummary summary;
+
+  @override
+  State<_ShareButton> createState() => _ShareButtonState();
+}
+
+class _ShareButtonState extends State<_ShareButton> {
+  String _labelKey = 'share.button';
+
+  Future<void> _copy() async {
+    final String text = ShareText.forRun(
+      AppStrings.of(context),
+      widget.summary,
+      date: DateTime.now(),
+    );
+    String result = 'share.copied';
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+    } catch (_) {
+      // Browsers can refuse clipboard access.
+      result = 'share.failed';
+    }
+    if (mounted) {
+      setState(() => _labelKey = result);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SoftButton(
+      label: AppStrings.of(context).t(_labelKey),
+      icon: _labelKey == 'share.copied'
+          ? Icons.check_rounded
+          : Icons.copy_rounded,
+      onPressed: _copy,
     );
   }
 }

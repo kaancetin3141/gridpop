@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/constants/app_strings.dart';
+import 'core/localization_delegates.dart';
 import 'core/theme/app_theme.dart';
 import 'state/app_scope.dart';
 import 'screens/home/home_screen.dart';
@@ -35,9 +36,7 @@ class _GridPopAppState extends State<GridPopApp> {
             darkTheme: AppTheme.dark(style: settings.visualStyle),
             themeMode: settings.themeMode,
             locale: settings.locale,
-            localizationsDelegates: const <LocalizationsDelegate<Object>>[
-              AppLocalizations.delegate,
-            ],
+            localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: const HomeScreen(),
           );
