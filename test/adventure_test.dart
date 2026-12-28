@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridpop/app.dart';
-import 'package:gridpop/audio/audio_manager.dart';
 import 'package:gridpop/core/constants/app_strings.dart';
 import 'package:gridpop/core/constants/storage_keys.dart';
 import 'package:gridpop/core/localization_delegates.dart';
@@ -17,44 +16,17 @@ import 'package:gridpop/game/models/game_mode.dart';
 import 'package:gridpop/game/models/game_phase.dart';
 import 'package:gridpop/game/models/piece_slot.dart';
 import 'package:gridpop/game/quests/quest_service.dart';
-import 'package:gridpop/game/services/daily_service.dart';
 import 'package:gridpop/game/services/game_controller.dart';
-import 'package:gridpop/game/services/haptics_service.dart';
-import 'package:gridpop/game/services/leaderboard_service.dart';
 import 'package:gridpop/screens/adventure/adventure_screen.dart';
 import 'package:gridpop/screens/game/game_screen.dart';
 import 'package:gridpop/screens/game/widgets/game_over_dialog.dart';
 import 'package:gridpop/screens/game/widgets/pause_dialog.dart';
 import 'package:gridpop/screens/home/home_screen.dart';
 import 'package:gridpop/screens/quests/quests_screen.dart';
-import 'package:gridpop/shop/ad_reward_service.dart';
-import 'package:gridpop/state/achievements_controller.dart';
 import 'package:gridpop/state/app_scope.dart';
-import 'package:gridpop/state/inventory_controller.dart';
-import 'package:gridpop/state/settings_controller.dart';
-import 'package:gridpop/state/stats_controller.dart';
-import 'package:gridpop/state/wallet_controller.dart';
 import 'package:gridpop/storage/storage_manager.dart';
 
-AppServices services([StorageManager? existing]) {
-  final StorageManager storage = existing ?? StorageManager.inMemory();
-  final AudioManager audio = AudioManager(backend: SilentAudioBackend());
-  final HapticsService haptics = HapticsService(enabled: false);
-  return AppServices(
-    storage: storage,
-    audio: audio,
-    haptics: haptics,
-    settings:
-        SettingsController(storage: storage, audio: audio, haptics: haptics),
-    stats: StatsController(storage),
-    leaderboard: LeaderboardService(storage),
-    daily: DailyService(storage),
-    wallet: WalletController(storage),
-    inventory: InventoryController(storage),
-    ads: const AdRewardService(),
-    achievements: AchievementsController(storage),
-  );
-}
+import 'widget_test.dart' show buildServices;
 
 GameController controllerFor(AppServices s) => GameController(
       stats: s.stats,
@@ -189,7 +161,7 @@ void main() {
       for (final AdventureLevel level in AdventureCatalog.all) {
         int wins = 0;
         for (int seed = 1; seed <= 10; seed++) {
-          final AppServices s = services();
+          final AppServices s = buildServices();
           final GameController controller = controllerFor(s);
           await controller.start(
             mode: GameMode.adventure,
@@ -245,7 +217,7 @@ void main() {
   group('GameController in Adventure', () {
     test('a win stores stars and coins and stays off the leaderboard',
         () async {
-      final AppServices s = services();
+      final AppServices s = buildServices();
       final GameController controller = controllerFor(s);
       await controller.start(
         mode: GameMode.adventure,
@@ -276,7 +248,7 @@ void main() {
 
     test('running out of pieces loses without offering a second chance',
         () async {
-      final AppServices s = services();
+      final AppServices s = buildServices();
       final GameController controller = controllerFor(s);
       await controller.start(
         mode: GameMode.adventure,
@@ -313,7 +285,7 @@ void main() {
     });
 
     test('clearing the board frees every gem and wins', () async {
-      final AppServices s = services();
+      final AppServices s = buildServices();
       final GameController controller = controllerFor(s);
       await controller.start(mode: GameMode.adventure, level: 3);
       expect(controller.levelProgress, 0);
@@ -325,7 +297,7 @@ void main() {
     });
 
     test('restart keeps the level, other modes have none', () async {
-      final AppServices s = services();
+      final AppServices s = buildServices();
       final GameController controller = controllerFor(s);
       await controller.start(mode: GameMode.adventure, level: 6);
       await controller.restart();
@@ -408,7 +380,7 @@ void main() {
     });
 
     test('a finished run counts, the daily only once per day', () async {
-      final AppServices s = services();
+      final AppServices s = buildServices();
       final GameController controller = controllerFor(s);
       int dailies = 0;
       for (int i = 0; i < 2; i++) {
@@ -479,7 +451,7 @@ void main() {
 
   for (final String language in AppStrings.supportedLanguageCodes) {
     testWidgets('dialogs open in $language', (WidgetTester tester) async {
-      final AppServices s = services();
+      final AppServices s = buildServices();
       s.settings.setLanguageCode(language);
       await tester.pumpWidget(GridPopApp(services: s));
       await tester.pump(const Duration(seconds: 1));
@@ -525,7 +497,7 @@ void main() {
           QuestsScreen(),
           GameScreen(mode: GameMode.adventure, level: 39),
         ]) {
-          await tester.pumpWidget(app(services(), screen));
+          await tester.pumpWidget(app(buildServices(), screen));
           await tester.pump(const Duration(seconds: 1));
           expect(tester.takeException(), isNull, reason: '$screen');
           await tester.pumpWidget(const SizedBox());
@@ -538,7 +510,7 @@ void main() {
       tester.view.physicalSize = const Size(400, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(app(services(), const AdventureScreen()));
+      await tester.pumpWidget(app(buildServices(), const AdventureScreen()));
       await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.text('2'));
       await tester.pump(const Duration(seconds: 1));
@@ -555,7 +527,7 @@ void main() {
       tester.view.physicalSize = const Size(400, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final AppServices s = services();
+      final AppServices s = buildServices();
       await s.adventure.complete(1, 1);
       await s.adventure.complete(2, 1);
       final GameController controller = controllerFor(s);
@@ -608,7 +580,7 @@ void main() {
       );
       await tester.pumpWidget(
         app(
-          services(),
+          buildServices(),
           Builder(
             builder: (BuildContext context) => TextButton(
               onPressed: () => showGameOverDialog(
@@ -654,7 +626,7 @@ void main() {
       tester.view.physicalSize = const Size(400, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final AppServices s = services();
+      final AppServices s = buildServices();
       for (int i = 0; i < 10; i++) {
         await s.quests.record(
           const QuestRun(
