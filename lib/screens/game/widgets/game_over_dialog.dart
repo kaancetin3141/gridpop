@@ -257,8 +257,12 @@ class _RecordBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const Icon(Icons.emoji_events_rounded,
-                color: Colors.white, size: 18),
+            Image.asset(
+              'assets/art3d/kupa.webp',
+              width: 30,
+              height: 30,
+              excludeFromSemantics: true,
+            ),
             const SizedBox(width: 6),
             Text(
               strings.t('game.newBest'),

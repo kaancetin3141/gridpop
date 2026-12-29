@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gridpop/core/constants/storage_keys.dart';
 import 'package:gridpop/shop/shop_item.dart';
 import 'package:gridpop/state/inventory_controller.dart';
 import 'package:gridpop/state/wallet_controller.dart';
@@ -44,6 +45,39 @@ void main() {
       await wallet.reset();
       expect(wallet.coins, 0);
       expect(WalletController(storage).coins, 0);
+    });
+  });
+
+  group('Block skins', () {
+    test('a skin must be owned before it can be worn, and survives a restart',
+        () async {
+      final StorageManager storage = StorageManager.inMemory();
+      final InventoryController inventory = InventoryController(storage);
+      await inventory.wearSkin(BlockSkin.gem);
+      expect(inventory.skin.value, isNull);
+
+      await inventory.addSkin(BlockSkin.gem);
+      await inventory.addSkin(BlockSkin.wood);
+      await inventory.wearSkin(BlockSkin.gem);
+      final InventoryController second = InventoryController(storage);
+      expect(second.skin.value, BlockSkin.gem);
+      expect(second.ownsSkin(BlockSkin.wood), isTrue);
+      expect(second.ownsSkin(BlockSkin.ice), isFalse);
+
+      await second.wearSkin(null);
+      expect(InventoryController(storage).skin.value, isNull);
+      expect(InventoryController(storage).ownsSkin(BlockSkin.gem), isTrue);
+      await second.reset();
+      expect(InventoryController(storage).ownsSkin(BlockSkin.gem), isFalse);
+    });
+
+    test('a tampered save cannot wear a skin that is not owned', () async {
+      final StorageManager storage = StorageManager.inMemory();
+      await storage.setMap(StorageKeys.skins,
+          <String, dynamic>{'owned': <Object>['wood', 7, 'x'], 'worn': 'gem'});
+      final InventoryController inventory = InventoryController(storage);
+      expect(inventory.skin.value, isNull);
+      expect(inventory.ownsSkin(BlockSkin.wood), isTrue);
     });
   });
 

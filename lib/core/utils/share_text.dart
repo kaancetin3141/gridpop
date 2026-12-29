@@ -19,7 +19,8 @@ class ShareText {
         : '${strings.t('adventure.level')} $level';
     return <String>[
       '${strings.t('app.name')} · $title',
-      if (summary.hasStars) '★' * summary.stars + '☆' * (3 - summary.stars),
+      if (summary.hasStars)
+        '${strings.t('share.stars')}: ${summary.stars}/3',
       '${strings.t('game.score')}: ${ScoreFormat.number(summary.score)}',
       '${strings.t('score.lines')}: ${summary.linesCleared} · '
           '${strings.t('game.combo')}: x${summary.bestCombo}',

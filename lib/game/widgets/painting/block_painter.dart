@@ -33,6 +33,9 @@ class BlockPainter {
       BlockStyle.neon => size * 0.26,
       BlockStyle.matte => size * 0.16,
       BlockStyle.retro => size * 0.05,
+      BlockStyle.gem => size * 0.20,
+      BlockStyle.wood => size * 0.14,
+      BlockStyle.ice => size * 0.22,
     };
   }
 
@@ -77,6 +80,15 @@ class BlockPainter {
         return;
       case BlockStyle.retro:
         _paintRetro(canvas, target, color, alpha);
+        return;
+      case BlockStyle.gem:
+        _paintGem(canvas, target, color, alpha);
+        return;
+      case BlockStyle.wood:
+        _paintWood(canvas, target, color, alpha);
+        return;
+      case BlockStyle.ice:
+        _paintIce(canvas, target, color, alpha);
         return;
     }
 
@@ -360,6 +372,231 @@ class BlockPainter {
         dot,
       ),
       Paint()..color = Colors.white.withOpacity(0.35 * alpha),
+    );
+  }
+
+  static RRect _body(Rect rect, BlockStyle style) => RRect.fromRectAndRadius(
+        rect,
+        Radius.circular(radiusFor(rect.shortestSide, style: style)),
+      );
+
+  static void _dropShadow(Canvas canvas, RRect body, double alpha) {
+    canvas.drawRRect(
+      body.shift(Offset(0, body.height * 0.07)),
+      Paint()..color = Colors.black.withOpacity(0.28 * alpha),
+    );
+  }
+
+  /// Cut gemstone: each side facet catches the light differently and the table
+  /// in the middle carries a diagonal reflection.
+  static void _paintGem(
+    Canvas canvas,
+    Rect rect,
+    PieceColor color,
+    double alpha,
+  ) {
+    final double s = rect.shortestSide;
+    final RRect body = _body(rect, BlockStyle.gem);
+    final Rect table = rect.deflate(s * 0.24);
+    _dropShadow(canvas, body, alpha);
+
+    canvas.save();
+    canvas.clipRRect(body);
+    void facet(Offset a, Offset b, Offset c, Offset d, Color fill) {
+      canvas.drawPath(
+        Path()..addPolygon(<Offset>[a, b, c, d], true),
+        Paint()..color = fill.withOpacity(alpha),
+      );
+    }
+
+    canvas.drawRect(rect, Paint()..color = color.base.withOpacity(alpha));
+    facet(rect.topLeft, rect.topRight, table.topRight, table.topLeft,
+        Color.lerp(color.light, Colors.white, 0.45)!);
+    facet(rect.topLeft, table.topLeft, table.bottomLeft, rect.bottomLeft,
+        Color.lerp(color.base, color.light, 0.55)!);
+    facet(rect.topRight, rect.bottomRight, table.bottomRight, table.topRight,
+        Color.lerp(color.base, color.dark, 0.45)!);
+    facet(rect.bottomLeft, table.bottomLeft, table.bottomRight,
+        rect.bottomRight, Color.lerp(color.dark, Colors.black, 0.18)!);
+    canvas.drawRect(
+      table,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          table.topLeft,
+          table.bottomRight,
+          <Color>[
+            Color.lerp(color.light, Colors.white, 0.30)!.withOpacity(alpha),
+            color.base.withOpacity(alpha),
+            Color.lerp(color.base, color.dark, 0.35)!.withOpacity(alpha),
+          ],
+          <double>[0, 0.5, 1],
+        ),
+    );
+    // Reflection band across the table.
+    canvas.drawPath(
+      Path()
+        ..addPolygon(<Offset>[
+          Offset(table.left, table.top + table.height * 0.62),
+          Offset(table.left, table.top + table.height * 0.30),
+          Offset(table.left + table.width * 0.30, table.top),
+          Offset(table.left + table.width * 0.62, table.top),
+        ], true),
+      Paint()..color = Colors.white.withOpacity(0.38 * alpha),
+    );
+    // Sparkle on the lit corner.
+    final Offset spark = Offset(rect.left + s * 0.24, rect.top + s * 0.24);
+    final Paint ray = Paint()
+      ..color = Colors.white.withOpacity(0.9 * alpha)
+      ..strokeWidth = mathMax(1, s * 0.035)
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(spark.translate(-s * 0.10, 0), spark.translate(s * 0.10, 0), ray);
+    canvas.drawLine(spark.translate(0, -s * 0.10), spark.translate(0, s * 0.10), ray);
+    canvas.restore();
+  }
+
+  /// Stained timber: the piece colour soaks into the wood, so every colour
+  /// stays easy to tell apart while the grain runs across it.
+  static void _paintWood(
+    Canvas canvas,
+    Rect rect,
+    PieceColor color,
+    double alpha,
+  ) {
+    final double s = rect.shortestSide;
+    final RRect body = _body(rect, BlockStyle.wood);
+    const Color timber = Color(0xFFB98A5A);
+    final Color face = Color.lerp(color.base, timber, 0.30)!;
+    final Color grain = Color.lerp(color.dark, const Color(0xFF3A2412), 0.45)!;
+    _dropShadow(canvas, body, alpha);
+    canvas.drawRRect(
+      body,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          rect.topCenter,
+          rect.bottomCenter,
+          <Color>[
+            Color.lerp(face, Colors.white, 0.22)!.withOpacity(alpha),
+            face.withOpacity(alpha),
+            Color.lerp(face, grain, 0.35)!.withOpacity(alpha),
+          ],
+          <double>[0, 0.45, 1],
+        ),
+    );
+
+    canvas.save();
+    canvas.clipRRect(body);
+    final Paint line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = mathMax(0.8, s * 0.028)
+      ..color = grain.withOpacity(0.42 * alpha);
+    for (final double y in const <double>[0.17, 0.34, 0.70, 0.86]) {
+      final double dy = rect.top + rect.height * y;
+      final double bend = (y < 0.5 ? -1 : 1) * rect.height * 0.07;
+      canvas.drawPath(
+        Path()
+          ..moveTo(rect.left, dy)
+          ..cubicTo(
+            rect.left + rect.width * 0.35,
+            dy,
+            rect.left + rect.width * 0.45,
+            dy + bend,
+            rect.left + rect.width * 0.62,
+            dy + bend,
+          )
+          ..quadraticBezierTo(
+            rect.left + rect.width * 0.82,
+            dy + bend,
+            rect.right,
+            dy,
+          ),
+        line,
+      );
+    }
+    // Knot.
+    final Rect knot = Rect.fromCenter(
+      center: Offset(rect.left + rect.width * 0.60, rect.top + rect.height * 0.52),
+      width: s * 0.26,
+      height: s * 0.15,
+    );
+    canvas.drawOval(knot, line);
+    canvas.drawOval(
+      knot.deflate(s * 0.045),
+      Paint()..color = grain.withOpacity(0.55 * alpha),
+    );
+    canvas.restore();
+
+    canvas.drawRRect(
+      body.deflate(s * 0.02),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = mathMax(1, s * 0.04)
+        ..color = grain.withOpacity(0.60 * alpha),
+    );
+  }
+
+  /// Frozen cube: the colour glows from inside a pale, frosted shell.
+  static void _paintIce(
+    Canvas canvas,
+    Rect rect,
+    PieceColor color,
+    double alpha,
+  ) {
+    final double s = rect.shortestSide;
+    final RRect body = _body(rect, BlockStyle.ice);
+    const Color frost = Color(0xFFEAF8FF);
+    _dropShadow(canvas, body, alpha);
+    canvas.drawRRect(
+      body,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          rect.center.translate(0, s * 0.08),
+          s * 0.72,
+          <Color>[
+            color.base.withOpacity(alpha),
+            Color.lerp(color.base, frost, 0.22)!.withOpacity(alpha),
+            Color.lerp(color.light, frost, 0.62)!.withOpacity(alpha),
+          ],
+          <double>[0, 0.55, 1],
+        ),
+    );
+
+    canvas.save();
+    canvas.clipRRect(body);
+    final Paint crack = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = mathMax(0.8, s * 0.022)
+      ..color = Colors.white.withOpacity(0.70 * alpha);
+    Offset at(double x, double y) =>
+        Offset(rect.left + rect.width * x, rect.top + rect.height * y);
+    canvas.drawPath(
+      Path()
+        ..addPolygon(
+            <Offset>[at(1, 0.38), at(0.76, 0.50), at(0.66, 0.70), at(0.46, 0.82)],
+            false)
+        ..addPolygon(<Offset>[at(0.76, 0.50), at(0.60, 0.44)], false)
+        ..addPolygon(<Offset>[at(0.66, 0.70), at(0.80, 0.86)], false),
+      crack,
+    );
+    // Two slanted reflections, like light through a window.
+    final Paint glare = Paint()..color = Colors.white.withOpacity(0.55 * alpha);
+    canvas.drawPath(
+      Path()
+        ..addPolygon(<Offset>[
+          at(0.14, 0.46), at(0.14, 0.32), at(0.34, 0.12), at(0.48, 0.12),
+        ], true)
+        ..addPolygon(<Offset>[
+          at(0.14, 0.60), at(0.14, 0.54), at(0.56, 0.12), at(0.62, 0.12),
+        ], true),
+      glare,
+    );
+    canvas.restore();
+
+    canvas.drawRRect(
+      body.deflate(s * 0.025),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = mathMax(1, s * 0.05)
+        ..color = Colors.white.withOpacity(0.62 * alpha),
     );
   }
 

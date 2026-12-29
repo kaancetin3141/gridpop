@@ -326,18 +326,19 @@ class _EmptyState extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Container(
-                  width: 64,
-                  height: 64,
+                  width: 112,
+                  height: 112,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: accent.withValues(alpha: 0.16),
                     shape: BoxShape.circle,
                     border: Border.all(color: accent.withValues(alpha: 0.3)),
                   ),
-                  child: Icon(
-                    Icons.emoji_events_rounded,
-                    size: 32,
-                    color: accent,
+                  child: Image.asset(
+                    'assets/art3d/kupa.webp',
+                    width: 88,
+                    height: 88,
+                    excludeFromSemantics: true,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),

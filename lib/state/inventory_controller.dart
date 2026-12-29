@@ -17,6 +17,16 @@ class InventoryController extends ChangeNotifier {
 
   final Map<String, int> _counts = <String, int>{};
 
+  final Set<BlockSkin> _skins = <BlockSkin>{};
+
+  /// The skin worn right now; null means the visual style's own blocks.
+  ///
+  /// A separate notifier, so spending a power-up mid run does not rebuild the
+  /// whole app theme.
+  final ValueNotifier<BlockSkin?> skin = ValueNotifier<BlockSkin?>(null);
+
+  bool ownsSkin(BlockSkin item) => _skins.contains(item);
+
   int countOf(ShopItemId item) => _counts[item.storageKey] ?? 0;
 
   int get totalItems {
@@ -28,6 +38,14 @@ class InventoryController extends ChangeNotifier {
   }
 
   void _load() {
+    final Map<String, dynamic>? skins = _storage.getMap(StorageKeys.skins);
+    final Object? owned = skins?['owned'];
+    if (owned is List) {
+      _skins.addAll(owned.map(BlockSkin.fromStorage).whereType<BlockSkin>());
+    }
+    final BlockSkin? worn = BlockSkin.fromStorage(skins?['worn']);
+    skin.value = _skins.contains(worn) ? worn : null;
+
     final Map<String, dynamic>? stored = _storage.getMap(StorageKeys.inventory);
     if (stored == null) {
       return;
@@ -46,6 +64,25 @@ class InventoryController extends ChangeNotifier {
     _counts[key] = countOf(item) + 1;
     await _persist();
     notifyListeners();
+  }
+
+  /// Unlocks [item] for good and puts it on.
+  Future<void> addSkin(BlockSkin item) async {
+    _skins.add(item);
+    await wearSkin(item);
+  }
+
+  /// Wears an owned skin; null goes back to the visual style's blocks.
+  Future<void> wearSkin(BlockSkin? item) async {
+    if (item != null && !_skins.contains(item)) {
+      return;
+    }
+    skin.value = item;
+    notifyListeners();
+    await _storage.setMap(StorageKeys.skins, <String, dynamic>{
+      'owned': <String>[for (final BlockSkin s in _skins) s.name],
+      'worn': item?.name,
+    });
   }
 
   /// Consumes one [item]. Returns `false` when the stock is empty.
@@ -75,8 +112,17 @@ class InventoryController extends ChangeNotifier {
     );
   }
 
+  @override
+  void dispose() {
+    skin.dispose();
+    super.dispose();
+  }
+
   Future<void> reset() async {
     _counts.clear();
+    _skins.clear();
+    skin.value = null;
+    await _storage.remove(StorageKeys.skins);
     await _storage.remove(StorageKeys.inventory);
     notifyListeners();
   }

@@ -151,10 +151,11 @@ void showAchievementToast(BuildContext context, {required String title}) {
               ),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.emoji_events_rounded,
-              color: Colors.white,
-              size: 22,
+            child: Image.asset(
+              'assets/art3d/kupa.webp',
+              width: 32,
+              height: 32,
+              excludeFromSemantics: true,
             ),
           ),
           const SizedBox(width: 10),
