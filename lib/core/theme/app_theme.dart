@@ -63,14 +63,25 @@ class AppTheme {
 
   static const String fontFamily = 'Roboto';
 
-  static ThemeData light({VisualStyle style = VisualStyle.aurora}) =>
-      _build(Brightness.light, style);
+  static ThemeData light({
+    VisualStyle style = VisualStyle.aurora,
+    BlockStyle? block,
+  }) =>
+      _build(Brightness.light, style, block);
 
-  static ThemeData dark({VisualStyle style = VisualStyle.aurora}) =>
-      _build(Brightness.dark, style);
+  static ThemeData dark({
+    VisualStyle style = VisualStyle.aurora,
+    BlockStyle? block,
+  }) =>
+      _build(Brightness.dark, style, block);
 
-  static ThemeData _build(Brightness brightness, VisualStyle style) {
-    final AppPalette palette = AppPalette.build(style, brightness);
+  static ThemeData _build(
+    Brightness brightness,
+    VisualStyle style,
+    BlockStyle? block,
+  ) {
+    final AppPalette palette =
+        AppPalette.build(style, brightness, blockOverride: block);
     final ColorScheme scheme = ColorScheme.fromSeed(
       seedColor: palette.accent,
       brightness: brightness,

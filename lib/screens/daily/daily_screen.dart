@@ -346,12 +346,11 @@ class _StreakLadder extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(
-                Icons.local_fire_department_rounded,
-                size: 18,
-                color: palette.isDark
-                    ? AppColors.tangerine
-                    : AppColors.deep(AppColors.tangerine, lightness: 0.42),
+              Image.asset(
+                'assets/art3d/alev.webp',
+                width: 32,
+                height: 32,
+                excludeFromSemantics: true,
               ),
               const SizedBox(width: 6),
               Expanded(

@@ -26,14 +26,18 @@ class _GridPopAppState extends State<GridPopApp> {
     return AppScope(
       services: widget.services,
       child: ListenableBuilder(
-        listenable: widget.services.settings,
+        listenable: Listenable.merge(<Listenable>[
+          widget.services.settings,
+          widget.services.inventory.skin,
+        ]),
         builder: (BuildContext context, Widget? child) {
           final settings = widget.services.settings;
+          final block = widget.services.inventory.skin.value?.block;
           return MaterialApp(
             title: 'GridPop',
             debugShowCheckedModeBanner: false,
-            theme: AppTheme.light(style: settings.visualStyle),
-            darkTheme: AppTheme.dark(style: settings.visualStyle),
+            theme: AppTheme.light(style: settings.visualStyle, block: block),
+            darkTheme: AppTheme.dark(style: settings.visualStyle, block: block),
             themeMode: settings.themeMode,
             locale: settings.locale,
             localizationsDelegates: appLocalizationsDelegates,

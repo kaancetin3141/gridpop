@@ -144,6 +144,11 @@ class ShopConfig {
   static const int boosterPrice = 60;
   static const int hammerPrice = 80;
   static const int bombPrice = 140;
+
+  /// Block skins: bought once, kept for good.
+  static const int woodSkinPrice = 300;
+  static const int iceSkinPrice = 450;
+  static const int gemSkinPrice = 600;
 }
 
 /// Second chance offered once per run when the board is stuck.

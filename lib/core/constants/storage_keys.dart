@@ -35,6 +35,9 @@ class StorageKeys {
   static const String coins = '${prefix}coins';
   static const String inventory = '${prefix}inventory';
 
+  /// Block skins: `{ owned: [ids], worn: id }`.
+  static const String skins = '${prefix}skins';
+
   /// Earned achievement badges.
   static const String achievements = '${prefix}achievements';
 

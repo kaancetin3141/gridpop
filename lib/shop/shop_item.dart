@@ -1,4 +1,5 @@
 import '../core/constants/app_constants.dart';
+import '../core/theme/visual_style.dart';
 
 /// Power-ups sold in the shop.
 enum ShopItemId {
@@ -65,4 +66,28 @@ class ShopCatalog {
 
   static ShopItem byId(ShopItemId id) =>
       all.firstWhere((ShopItem item) => item.id == id);
+}
+
+/// Block skins: a one time purchase that changes how blocks look, never how
+/// the game plays.
+enum BlockSkin {
+  wood(BlockStyle.wood, ShopConfig.woodSkinPrice),
+  ice(BlockStyle.ice, ShopConfig.iceSkinPrice),
+  gem(BlockStyle.gem, ShopConfig.gemSkinPrice);
+
+  const BlockSkin(this.block, this.price);
+
+  final BlockStyle block;
+  final int price;
+
+  String get nameKey => 'skin.$name';
+
+  static BlockSkin? fromStorage(Object? raw) {
+    for (final BlockSkin skin in values) {
+      if (skin.name == raw) {
+        return skin;
+      }
+    }
+    return null;
+  }
 }

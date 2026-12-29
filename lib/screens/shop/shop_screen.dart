@@ -6,6 +6,9 @@ import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive.dart';
+import '../../core/theme/piece_palette.dart';
+import '../../core/theme/visual_style.dart';
+import '../../game/widgets/painting/block_painter.dart';
 import '../../shop/shop_item.dart';
 import '../../state/app_scope.dart';
 import '../../widgets/animations/motion.dart';
@@ -84,6 +87,37 @@ class ShopScreen extends StatelessWidget {
                                 onBuy: () => _buy(context, services, item),
                               ),
                             ),
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            strings.t('shop.skins'),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            strings.t('shop.skinsDesc'),
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: AppPalette.of(context).textMuted,
+                                    ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          for (final BlockSkin? skin in <BlockSkin?>[
+                            null,
+                            ...BlockSkin.values,
+                          ])
+                            Padding(
+                              padding:
+                                  const EdgeInsets.only(bottom: AppSpacing.sm),
+                              child: _SkinRow(
+                                skin: skin,
+                                owned: skin == null ||
+                                    services.inventory.ownsSkin(skin),
+                                worn: services.inventory.skin.value == skin,
+                                affordable: skin == null ||
+                                    services.wallet.canAfford(skin.price),
+                                onTap: () => _pickSkin(context, services, skin),
+                              ),
+                            ),
                           const SizedBox(height: AppSpacing.sm),
                           _AdCard(
                             onWatch: () => _watchAd(context, services),
@@ -118,6 +152,30 @@ class ShopScreen extends StatelessWidget {
     services.audio.play(GameSound.buttonClick);
     if (context.mounted) {
       showToast(context, strings.t('shop.bought'));
+    }
+  }
+
+  Future<void> _pickSkin(
+    BuildContext context,
+    AppServices services,
+    BlockSkin? skin,
+  ) async {
+    final AppStrings strings = AppStrings.of(context);
+    if (skin == null || services.inventory.ownsSkin(skin)) {
+      await services.inventory.wearSkin(skin);
+      services.audio.play(GameSound.buttonClick);
+      return;
+    }
+    if (!await services.wallet.spend(skin.price)) {
+      if (context.mounted) {
+        showToast(context, strings.t('shop.notEnough'));
+      }
+      return;
+    }
+    await services.inventory.addSkin(skin);
+    services.audio.play(GameSound.buttonClick);
+    if (context.mounted) {
+      showToast(context, strings.t('shop.skinReady'));
     }
   }
 
@@ -430,4 +488,128 @@ class _AdCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One block skin: a live preview painted with the game's own painter, plus a
+/// button that buys it, wears it or says it is already worn.
+class _SkinRow extends StatelessWidget {
+  const _SkinRow({
+    required this.skin,
+    required this.owned,
+    required this.worn,
+    required this.affordable,
+    required this.onTap,
+  });
+
+  final BlockSkin? skin;
+  final bool owned;
+  final bool worn;
+  final bool affordable;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = AppPalette.of(context);
+    final AppStrings strings = AppStrings.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    final String name = strings.t(skin?.nameKey ?? 'skin.default');
+    final bool strong = !worn && (owned || affordable);
+    final Color ink = strong ? Colors.white : palette.textMuted;
+
+    return Semantics(
+      selected: worn,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(
+            color: worn ? palette.accent : palette.outline,
+            width: worn ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          children: <Widget>[
+            ExcludeSemantics(
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: palette.board,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: CustomPaint(
+                  size: const Size(100, 32),
+                  painter: _SkinPreviewPainter(
+                    skin?.block ?? palette.style.block,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(child: Text(name, style: text.titleSmall)),
+            const SizedBox(width: AppSpacing.sm),
+            Pressable(
+              onTap: worn ? null : onTap,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 44),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: strong ? AppColors.indigo : palette.surfaceAlt,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(
+                      worn
+                          ? Icons.check_rounded
+                          : owned
+                              ? Icons.brush_rounded
+                              : Icons.paid_rounded,
+                      size: 16,
+                      color: !owned && affordable ? AppColors.gold : ink,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      worn
+                          ? strings.t('shop.worn')
+                          : owned
+                              ? strings.t('shop.wear')
+                              : '${skin!.price}',
+                      style: text.labelLarge?.copyWith(
+                        color: ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SkinPreviewPainter extends CustomPainter {
+  const _SkinPreviewPainter(this.style);
+
+  final BlockStyle style;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (int i = 0; i < 3; i++) {
+      BlockPainter.paint(
+        canvas,
+        Rect.fromLTWH(i * 34.0, 0, 32, 32),
+        PiecePalette.all[i * 2],
+        style: style,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SkinPreviewPainter oldDelegate) =>
+      oldDelegate.style != style;
 }

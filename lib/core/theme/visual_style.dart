@@ -60,6 +60,15 @@ enum BlockStyle {
 
   /// Pixel: hard square, chunky bevel, no blur.
   retro,
+
+  /// Cut gemstone: four facets around a bright table (shop skin).
+  gem,
+
+  /// Stained timber: grain lines and a rounded edge (shop skin).
+  wood,
+
+  /// Frozen cube: pale core, frosted rim and hairline cracks (shop skin).
+  ice,
 }
 
 /// Every colour a style needs, for one brightness.

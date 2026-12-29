@@ -109,10 +109,15 @@ class AppPalette {
     required this.accent,
     required this.style,
     required this.spec,
+    this.blockOverride,
   });
 
   /// Resolves the stage colours of [style] for [brightness].
-  factory AppPalette.build(VisualStyle style, Brightness brightness) {
+  factory AppPalette.build(
+    VisualStyle style,
+    Brightness brightness, {
+    BlockStyle? blockOverride,
+  }) {
     final VisualStyleSpec spec = VisualStyleSpec.of(style);
     final StylePalette colors = spec.palette(brightness);
     return AppPalette(
@@ -129,6 +134,7 @@ class AppPalette {
       accent: colors.accent,
       style: style,
       spec: spec,
+      blockOverride: blockOverride,
     );
   }
 
@@ -161,8 +167,11 @@ class AppPalette {
   final VisualStyle style;
   final VisualStyleSpec spec;
 
-  /// How blocks are drawn in this style.
-  BlockStyle get blockStyle => style.block;
+  /// Block skin worn from the shop, or null to use the style's own blocks.
+  final BlockStyle? blockOverride;
+
+  /// How blocks are drawn.
+  BlockStyle get blockStyle => blockOverride ?? style.block;
 
   /// True when the stage should draw its colour blooms.
   bool get blooms => spec.blooms;
@@ -180,6 +189,7 @@ class AppPalette {
       AppPalette.build(
         style ?? this.style,
         brightness ?? (isDark ? Brightness.dark : Brightness.light),
+        blockOverride: blockOverride,
       );
 
   @override
@@ -188,10 +198,11 @@ class AppPalette {
       other is AppPalette &&
           other.style == style &&
           other.isDark == isDark &&
-          other.accent == accent;
+          other.accent == accent &&
+          other.blockOverride == blockOverride;
 
   @override
-  int get hashCode => Object.hash(style, isDark, accent);
+  int get hashCode => Object.hash(style, isDark, accent, blockOverride);
 }
 
 /// Carries the resolved [AppPalette] through [ThemeData], so a style change is

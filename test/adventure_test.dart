@@ -445,7 +445,7 @@ void main() {
       date: DateTime(2026, 12, 28),
     );
     expect(text, contains('Bölüm 5'));
-    expect(text, contains('★★☆'));
+    expect(text, contains('Yıldız: 2/3'));
     expect(text, contains('x3'));
   });
 
