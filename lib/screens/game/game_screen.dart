@@ -12,6 +12,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive.dart';
 import '../../game/achievements/achievement.dart';
 import '../../game/achievements/achievement_engine.dart';
+import '../../game/adventure/adventure_level.dart';
 import '../../game/models/game_event.dart';
 import '../../game/models/game_mode.dart';
 import '../../game/models/game_state.dart';
@@ -29,6 +30,7 @@ import '../../widgets/animations/motion.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/buttons/game_buttons.dart';
 import '../../widgets/dialogs/app_dialogs.dart';
+import 'widgets/adventure_goal_bar.dart';
 import 'widgets/game_over_dialog.dart';
 import 'widgets/pause_dialog.dart';
 import 'widgets/power_bar.dart';
@@ -40,9 +42,13 @@ class GameScreen extends StatefulWidget {
     super.key,
     required this.mode,
     this.controller,
+    this.level,
   });
 
   final GameMode mode;
+
+  /// Adventure level to play. Ignored by every other mode.
+  final int? level;
 
   /// Optional pre-built controller. When `null` the screen builds and owns one
   /// from the services in [AppScope]; tests inject their own instance.
@@ -68,6 +74,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   /// True when the controller was injected and must not be disposed here.
   bool _ownsController = false;
+
+  /// Level being played; moves on when the player taps "next level".
+  late int? _level = widget.level;
 
   int? _hintSlot;
   bool _gameOverShown = false;
@@ -125,6 +134,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         audio: services.audio,
         haptics: services.haptics,
         wallet: services.wallet,
+        adventure: services.adventure,
+        quests: services.quests,
         preferredBoardSize: services.settings.boardSize,
       );
       _ownsController = true;
@@ -142,7 +153,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     if (mounted) {
       setState(() {});
     }
-    await _controller.start(mode: widget.mode);
+    await _controller.start(mode: widget.mode, level: _level);
   }
 
   @override
@@ -335,6 +346,13 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         await _controller.restart();
       },
       onMenu: () => _quit(confirmed: true),
+      onNext: summary.levelWon &&
+              AdventureCatalog.byNumber((summary.level ?? 0) + 1) != null
+          ? () async {
+              _level = summary.level! + 1;
+              await _startRun();
+            }
+          : null,
     );
   }
 
@@ -654,6 +672,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             ),
             SizedBox(height: shortScreen ? 2 : 6),
             GameHudRow(controller: _controller, compact: shortScreen),
+            if (_controller.level != null) ...<Widget>[
+              SizedBox(height: shortScreen ? 2 : 6),
+              AdventureGoalBar(controller: _controller, compact: shortScreen),
+            ],
             SizedBox(height: shortScreen ? 2 : 8),
             Expanded(child: board),
             const SizedBox(height: 8),

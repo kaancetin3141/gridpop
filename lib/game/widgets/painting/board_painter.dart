@@ -60,6 +60,7 @@ class BoardPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     _paintCells(canvas);
     _paintBlocks(canvas);
+    _paintGems(canvas);
     if (aiming) {
       _paintAimTargets(canvas);
     }
@@ -159,6 +160,42 @@ class BoardPainter extends CustomPainter {
           geometry.cellRect(row, col),
           PiecePalette.byIndex(raw - 1),
           style: palette.blockStyle,
+        );
+      }
+    }
+  }
+
+  /// Cut gem on top of every block that holds one (Adventure mode).
+  void _paintGems(Canvas canvas) {
+    if (board.gemCount == 0) {
+      return;
+    }
+    for (int row = 0; row < geometry.rows; row++) {
+      for (int col = 0; col < geometry.columns; col++) {
+        if (!board.hasGemAt(row, col)) {
+          continue;
+        }
+        final Rect rect = geometry.cellRect(row, col);
+        final double r = rect.width * 0.30;
+        final Offset c = rect.center;
+        final Path gem = Path()
+          ..moveTo(c.dx - r * 0.55, c.dy - r * 0.8)
+          ..lineTo(c.dx + r * 0.55, c.dy - r * 0.8)
+          ..lineTo(c.dx + r, c.dy - r * 0.2)
+          ..lineTo(c.dx, c.dy + r)
+          ..lineTo(c.dx - r, c.dy - r * 0.2)
+          ..close();
+        canvas.drawPath(gem, Paint()..color = const Color(0xFFF2FBFF));
+        final Paint edge = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = rect.width * 0.045
+          ..strokeJoin = StrokeJoin.round
+          ..color = const Color(0xFF0B4F7A);
+        canvas.drawPath(gem, edge);
+        canvas.drawLine(
+          Offset(c.dx - r, c.dy - r * 0.2),
+          Offset(c.dx + r, c.dy - r * 0.2),
+          edge,
         );
       }
     }

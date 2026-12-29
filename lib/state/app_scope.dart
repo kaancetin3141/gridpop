@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 import '../audio/audio_manager.dart';
+import '../game/adventure/adventure_service.dart';
+import '../game/quests/quest_service.dart';
 import '../game/services/daily_service.dart';
 import '../game/services/haptics_service.dart';
 import '../game/services/leaderboard_service.dart';
@@ -30,7 +32,10 @@ class AppServices {
     required this.inventory,
     required this.ads,
     required this.achievements,
-  });
+    AdventureService? adventure,
+    QuestService? quests,
+  })  : adventure = adventure ?? AdventureService(storage),
+        quests = quests ?? QuestService(storage);
 
   final StorageManager storage;
   final AudioManager audio;
@@ -44,6 +49,10 @@ class AppServices {
   final AdRewardService ads;
   final AchievementsController achievements;
 
+  /// Built from [storage] unless a test injects its own.
+  final AdventureService adventure;
+  final QuestService quests;
+
   void dispose() {
     settings.dispose();
     stats.dispose();
@@ -52,6 +61,8 @@ class AppServices {
     wallet.dispose();
     inventory.dispose();
     achievements.dispose();
+    adventure.dispose();
+    quests.dispose();
     audio.dispose();
     haptics.enabled = false;
   }

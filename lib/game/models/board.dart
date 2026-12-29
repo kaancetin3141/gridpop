@@ -34,6 +34,24 @@ class Board {
   /// Value stored in an empty cell.
   static const int empty = 0;
 
+  /// Flat indices of the blocks that hold an Adventure gem.
+  ///
+  /// A gem lives exactly as long as its block: every way of emptying a cell
+  /// also frees the gem, so a line clear and a power-up count the same.
+  final Set<int> _gems = <int>{};
+
+  int get gemCount => _gems.length;
+
+  bool hasGemAt(int row, int col) =>
+      isInside(row, col) && _gems.contains(row * size + col);
+
+  /// Puts a gem into the block at [row], [col]. Ignored on an empty cell.
+  void addGem(int row, int col) {
+    if (valueAt(row, col) != empty) {
+      _gems.add(row * size + col);
+    }
+  }
+
   Uint8List get cells => _cells;
 
   bool isInside(int row, int col) =>
@@ -55,6 +73,9 @@ class Board {
       return;
     }
     _cells[row * size + col] = value;
+    if (value == empty) {
+      _gems.remove(row * size + col);
+    }
   }
 
   /// True when every cell of [cells] fits on the board at ([topRow],
@@ -124,7 +145,7 @@ class Board {
     for (final int row in rows) {
       for (int col = 0; col < size; col++) {
         if (_cells[row * size + col] != empty) {
-          _cells[row * size + col] = empty;
+          setValue(row, col, empty);
           cleared++;
         }
       }
@@ -132,7 +153,7 @@ class Board {
     for (final int col in columns) {
       for (int row = 0; row < size; row++) {
         if (_cells[row * size + col] != empty) {
-          _cells[row * size + col] = empty;
+          setValue(row, col, empty);
           cleared++;
         }
       }
@@ -169,6 +190,7 @@ class Board {
   /// Empties the whole board. Returns the number of cells that were cleared.
   int clear() {
     int cleared = 0;
+    _gems.clear();
     for (int i = 0; i < _cells.length; i++) {
       if (_cells[i] != empty) {
         _cells[i] = empty;
@@ -185,6 +207,7 @@ class Board {
   Board copy() {
     final Board clone = Board(size);
     clone._cells.setRange(0, _cells.length, _cells);
+    clone._gems.addAll(_gems);
     return clone;
   }
 

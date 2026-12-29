@@ -37,6 +37,10 @@ class StorageKeys {
 
   /// Earned achievement badges.
   static const String achievements = '${prefix}achievements';
+
+  /// Best stars per Adventure level and the weekly quest progress.
+  static const String adventure = '${prefix}adventure';
+  static const String quests = '${prefix}quests';
 }
 
 /// Modes supported by the in-game settings and by the stats screen.

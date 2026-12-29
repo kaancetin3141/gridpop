@@ -189,6 +189,8 @@ class SettingsScreen extends StatelessWidget {
     await services.wallet.reset();
     await services.inventory.reset();
     await services.achievements.reset();
+    await services.adventure.reset();
+    await services.quests.reset();
     await services.daily.reset();
     if (context.mounted) {
       showToast(context, strings.t('settings.resetDone'));

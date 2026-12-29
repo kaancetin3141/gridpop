@@ -92,6 +92,8 @@ class GameEndSummary {
     required this.linesCleared,
     required this.bestCombo,
     required this.playSeconds,
+    this.level,
+    this.levelWon = false,
   });
 
   final GameMode mode;
@@ -102,7 +104,7 @@ class GameEndSummary {
 
   final bool isNewRecord;
 
-  /// 0-3, only meaningful for the Daily Challenge.
+  /// 0-3, only meaningful for the Daily Challenge and a won Adventure level.
   final int stars;
 
   final int moves;
@@ -110,5 +112,11 @@ class GameEndSummary {
   final int bestCombo;
   final int playSeconds;
 
-  bool get hasStars => mode == GameMode.daily;
+  /// Adventure level number, `null` in every other mode.
+  final int? level;
+
+  /// True when the Adventure level was finished.
+  final bool levelWon;
+
+  bool get hasStars => mode == GameMode.daily || levelWon;
 }

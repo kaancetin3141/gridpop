@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import '../../audio/audio_manager.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/seeded_random.dart';
+import '../adventure/adventure_level.dart';
+import '../adventure/adventure_service.dart';
 import '../logic/board_analyzer.dart';
 import '../logic/combo_tracker.dart';
 import '../logic/placement_engine.dart';
@@ -18,6 +20,7 @@ import '../models/game_state.dart';
 import '../models/grid_position.dart';
 import '../models/piece_slot.dart';
 import '../models/placement_outcome.dart';
+import '../quests/quest_service.dart';
 import '../../state/stats_controller.dart';
 import '../../state/wallet_controller.dart';
 import 'daily_service.dart';
@@ -37,6 +40,8 @@ class GameController extends ChangeNotifier {
     required AudioManager audio,
     required HapticsService haptics,
     required WalletController wallet,
+    AdventureService? adventure,
+    QuestService? quests,
     int preferredBoardSize = BoardConfig.defaultSize,
   })  : _stats = stats,
         _leaderboard = leaderboard,
@@ -44,6 +49,8 @@ class GameController extends ChangeNotifier {
         _audio = audio,
         _haptics = haptics,
         _wallet = wallet,
+        _adventure = adventure,
+        _quests = quests,
         _preferredBoardSize = preferredBoardSize,
         _state = GameState.initial(boardSize: preferredBoardSize) {
     _board = Board(_preferredBoardSize);
@@ -55,6 +62,11 @@ class GameController extends ChangeNotifier {
   final AudioManager _audio;
   final HapticsService _haptics;
   final WalletController _wallet;
+  final AdventureService? _adventure;
+  final QuestService? _quests;
+
+  /// The Adventure level being played, `null` in every other mode.
+  AdventureLevel? _level;
 
   final int _preferredBoardSize;
 
@@ -111,6 +123,45 @@ class GameController extends ChangeNotifier {
 
   int get score => _state.score;
 
+  AdventureLevel? get level => _level;
+
+  /// Pieces the player may still place in the current level.
+  int get movesLeft => (_level?.moves ?? 0) - _state.moves;
+
+  /// How far the goal of the current level is reached.
+  int get levelProgress {
+    final AdventureLevel? level = _level;
+    if (level == null) {
+      return 0;
+    }
+    final int value = switch (level.goal) {
+      AdventureGoal.lines => _state.linesCleared,
+      AdventureGoal.score => _state.score,
+      AdventureGoal.gems => level.target - _board.gemCount,
+    };
+    return value > level.target ? level.target : value;
+  }
+
+  bool get levelWon {
+    final AdventureLevel? level = _level;
+    return level != null && levelProgress >= level.target;
+  }
+
+  /// True once the level is won or the last piece is placed.
+  bool get levelDecided => _level != null && (levelWon || movesLeft <= 0);
+
+  /// Ends the run when the level is decided. Returns `true` when it did.
+  bool _finishDecidedLevel() {
+    if (!levelDecided || _state.phase != GamePhase.playing) {
+      return false;
+    }
+    _stopWatchdog();
+    _events.add(const GameEvent(GameEventType.settled));
+    notifyListeners();
+    unawaited(finish());
+    return true;
+  }
+
   /// Seconds played in the current run, frozen while paused.
   int get elapsedSeconds => _elapsedSeconds;
 
@@ -143,7 +194,7 @@ class GameController extends ChangeNotifier {
   /// drop, a dead hint, a failed tray refresh) **and** from the watchdog timer,
   /// so a run always ends once nothing fits any more.
   bool checkForDeadTray() {
-    if (_state.phase != GamePhase.playing || !trayIsDead) {
+    if (_state.phase != GamePhase.playing || levelDecided || !trayIsDead) {
       return false;
     }
     if (_state.mode.config.allowsGameOver) {
@@ -230,6 +281,9 @@ class GameController extends ChangeNotifier {
     notifyListeners();
 
     // Paranoia: if the fresh tray somehow does not fit, the run ends now.
+    if (_finishDecidedLevel()) {
+      return true;
+    }
     if (trayIsDead) {
       _events.add(const GameEvent(GameEventType.noMove));
       _resolveStuckRun();
@@ -315,6 +369,8 @@ class GameController extends ChangeNotifier {
     _audio.play(GameSound.lineClear);
     _haptics.clear(lines: 1);
     notifyListeners();
+    // A smashed gem can be the last one.
+    _finishDecidedLevel();
     return true;
   }
 
@@ -393,7 +449,7 @@ class GameController extends ChangeNotifier {
   /// Drops the piece of [slotIndex] with its top-left cell at ([topRow],
   /// [leftCol]). Returns `null` when the move is invalid.
   PlacementOutcome? placePiece(int slotIndex, int topRow, int leftCol) {
-    if (!_state.acceptsInput || _inputLocked) {
+    if (!_state.acceptsInput || _inputLocked || levelDecided) {
       return null;
     }
     final PieceSlot? slot = slotAt(slotIndex);
@@ -515,6 +571,10 @@ class GameController extends ChangeNotifier {
     _inputLocked = false;
     _pendingRefill = false;
 
+    if (_finishDecidedLevel()) {
+      return;
+    }
+
     if (refillAll) {
       // All three slots refill together, with a stagger in the tray animation.
       final List<PieceSlot> batch = _generator.generateTray(
@@ -523,7 +583,9 @@ class GameController extends ChangeNotifier {
         score: _state.score,
         largePieceBias: _state.mode.config.largePieceBias,
         colorCount: colorCount,
-        forcePlayable: !_state.mode.config.allowsGameOver,
+        // A level has a piece budget already: bad luck must not end it too.
+        forcePlayable:
+            !_state.mode.config.allowsGameOver || _level != null,
       );
       _state = _state.copyWith(tray: List<PieceSlot?>.of(batch));
       _events.add(const GameEvent(GameEventType.trayRefilled));
@@ -658,6 +720,7 @@ class GameController extends ChangeNotifier {
     _audio.play(GameSound.lineClear);
     _haptics.clear(lines: 3);
     notifyListeners();
+    _finishDecidedLevel();
     return true;
   }
 
@@ -695,6 +758,7 @@ class GameController extends ChangeNotifier {
     required GameMode mode,
     int? boardSize,
     SeededRandom? random,
+    int? level,
   }) async {
     _timer?.cancel();
     _safetyTimer?.cancel();
@@ -711,6 +775,10 @@ class GameController extends ChangeNotifier {
         : config.boardSize;
 
     _board = Board(size);
+    _level = mode == GameMode.adventure
+        ? AdventureCatalog.byNumber(level ?? 1) ?? AdventureCatalog.all.first
+        : null;
+    _level?.setUp(_board);
     _combo.reset();
     _statsSaved = false;
     _reviveUsed = false;
@@ -728,6 +796,7 @@ class GameController extends ChangeNotifier {
       highScore: _stats.highScore,
     ).copyWith(
       phase: GamePhase.playing,
+      emptyCells: size * size - _board.filledCount,
       tray: List<PieceSlot?>.of(
         _generator.generateTray(
           board: _board,
@@ -780,6 +849,9 @@ class GameController extends ChangeNotifier {
       _runBoosterTimer();
     }
     _startWatchdog();
+    if (_finishDecidedLevel()) {
+      return;
+    }
     ensurePlayable();
     notifyListeners();
   }
@@ -796,6 +868,7 @@ class GameController extends ChangeNotifier {
     await start(
       mode: mode,
       boardSize: mode == GameMode.classic ? size : null,
+      level: _level?.number,
       random: mode == GameMode.daily
           ? null
           : SeededRandom(DateTime.now().microsecondsSinceEpoch),
@@ -837,17 +910,35 @@ class GameController extends ChangeNotifier {
       return;
     }
 
-    await _guardVoid(
-      () => _leaderboard.add(
-        _stats.buildRecord(
-          mode: _state.mode,
-          score: finalScore,
-          combo: _combo.best,
-          linesCleared: _state.linesCleared,
-          moves: _state.moves,
-        ),
-      ),
+    // Levels end at their goal, so their scores say nothing on a board.
+    final AdventureLevel? level = _level;
+    final bool won = levelWon;
+    final int levelStars = won && level != null ? level.starsFor(movesLeft) : 0;
+    final QuestRun questRun = QuestRun(
+      lines: _state.linesCleared,
+      pieces: _state.moves,
+      score: finalScore,
+      bestCombo: _combo.best,
+      daily: _state.mode == GameMode.daily &&
+          finalScore > 0 &&
+          !_daily.isCompletedToday,
+      levelWon: won,
     );
+    if (level == null) {
+      await _guardVoid(
+        () => _leaderboard.add(
+          _stats.buildRecord(
+            mode: _state.mode,
+            score: finalScore,
+            combo: _combo.best,
+            linesCleared: _state.linesCleared,
+            moves: _state.moves,
+          ),
+        ),
+      );
+    }
+
+    await _guardVoid(() async => _quests?.record(questRun));
 
     int stars = 0;
     int coinsEarned = 0;
@@ -870,6 +961,14 @@ class GameController extends ChangeNotifier {
       }
     }
 
+    if (level != null && won) {
+      stars = levelStars;
+      await _guardVoid(() async {
+        coinsEarned = await _adventure?.complete(level.number, stars) ?? 0;
+        await _wallet.add(coinsEarned);
+      });
+    }
+
     if (_runId != runId) {
       return;
     }
@@ -885,7 +984,7 @@ class GameController extends ChangeNotifier {
       boosterSeconds: 0,
     );
 
-    _audio.play(isRecord ? GameSound.highScore : GameSound.gameOver);
+    _audio.play(isRecord || won ? GameSound.highScore : GameSound.gameOver);
     _haptics.gameOver();
 
     _events.add(
@@ -901,6 +1000,8 @@ class GameController extends ChangeNotifier {
           linesCleared: _state.linesCleared,
           bestCombo: _combo.best,
           playSeconds: playSeconds,
+          level: level?.number,
+          levelWon: won,
         ),
       ),
     );

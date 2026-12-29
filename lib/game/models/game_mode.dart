@@ -59,6 +59,10 @@ enum GameMode {
   zen(
     labelKey: 'modes.zen',
     descriptionKey: 'modes.zenDesc',
+  ),
+  adventure(
+    labelKey: 'modes.adventure',
+    descriptionKey: 'modes.adventureDesc',
   );
 
   const GameMode({
@@ -123,10 +127,21 @@ enum GameMode {
           timeLimit: null,
           largePieceBias: 0.7,
         );
+      case GameMode.adventure:
+        return const GameModeConfig(
+          mode: GameMode.adventure,
+          boardSize: 8,
+          traySize: 3,
+          labelKey: 'modes.adventure',
+          descriptionKey: 'modes.adventureDesc',
+          allowsGameOver: true,
+          timeLimit: null,
+          largePieceBias: 0.85,
+        );
     }
   }
 
-  /// Modes that own a leaderboard tab.
+  /// Modes that own a leaderboard tab. Adventure is about stars, not scores.
   static List<GameMode> get leaderboardModes => <GameMode>[
         GameMode.classic,
         GameMode.timeAttack,
