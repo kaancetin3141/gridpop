@@ -20,6 +20,7 @@ import '../models/game_state.dart';
 import '../models/grid_position.dart';
 import '../models/piece_slot.dart';
 import '../models/placement_outcome.dart';
+import '../events/event_service.dart';
 import '../quests/quest_service.dart';
 import '../../state/stats_controller.dart';
 import '../../state/wallet_controller.dart';
@@ -42,6 +43,7 @@ class GameController extends ChangeNotifier {
     required WalletController wallet,
     AdventureService? adventure,
     QuestService? quests,
+    EventService? event,
     int preferredBoardSize = BoardConfig.defaultSize,
   })  : _stats = stats,
         _leaderboard = leaderboard,
@@ -51,6 +53,7 @@ class GameController extends ChangeNotifier {
         _wallet = wallet,
         _adventure = adventure,
         _quests = quests,
+        _event = event,
         _preferredBoardSize = preferredBoardSize,
         _state = GameState.initial(boardSize: preferredBoardSize) {
     _board = Board(_preferredBoardSize);
@@ -64,6 +67,7 @@ class GameController extends ChangeNotifier {
   final WalletController _wallet;
   final AdventureService? _adventure;
   final QuestService? _quests;
+  final EventService? _event;
 
   /// The Adventure level being played, `null` in every other mode.
   AdventureLevel? _level;
@@ -939,6 +943,7 @@ class GameController extends ChangeNotifier {
     }
 
     await _guardVoid(() async => _quests?.record(questRun));
+    await _guardVoid(() async => _event?.record(questRun));
 
     int stars = 0;
     int coinsEarned = 0;

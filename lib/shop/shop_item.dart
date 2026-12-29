@@ -73,12 +73,16 @@ class ShopCatalog {
 enum BlockSkin {
   wood(BlockStyle.wood, ShopConfig.woodSkinPrice),
   ice(BlockStyle.ice, ShopConfig.iceSkinPrice),
-  gem(BlockStyle.gem, ShopConfig.gemSkinPrice);
+  gem(BlockStyle.gem, ShopConfig.gemSkinPrice),
+
+  /// Last reward of the weekly event, never for sale.
+  galaxy(BlockStyle.galaxy, null);
 
   const BlockSkin(this.block, this.price);
 
   final BlockStyle block;
-  final int price;
+  /// Coins, or `null` for a skin that can only be won.
+  final int? price;
 
   String get nameKey => 'skin.$name';
 

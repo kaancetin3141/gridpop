@@ -44,6 +44,9 @@ class StorageKeys {
   /// Best stars per Adventure level and the weekly quest progress.
   static const String adventure = '${prefix}adventure';
   static const String quests = '${prefix}quests';
+
+  /// Weekly event: points and collected rewards.
+  static const String event = '${prefix}event';
 }
 
 /// Modes supported by the in-game settings and by the stats screen.
