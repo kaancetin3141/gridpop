@@ -69,6 +69,9 @@ enum BlockStyle {
 
   /// Frozen cube: pale core, frosted rim and hairline cracks (shop skin).
   ice,
+
+  /// Night sky in glass: a nebula and stars inside a lit rim (event skin).
+  galaxy,
 }
 
 /// Every colour a style needs, for one brightness.

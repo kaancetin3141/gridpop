@@ -6,9 +6,7 @@ import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive.dart';
-import '../../core/theme/piece_palette.dart';
-import '../../core/theme/visual_style.dart';
-import '../../game/widgets/painting/block_painter.dart';
+import '../../game/widgets/painting/skin_preview_painter.dart';
 import '../../shop/shop_item.dart';
 import '../../state/app_scope.dart';
 import '../../widgets/animations/motion.dart';
@@ -17,6 +15,7 @@ import '../../widgets/buttons/game_buttons.dart';
 import '../../widgets/coin_badge.dart';
 import '../../widgets/dialogs/app_dialogs.dart';
 import '../game/widgets/power_bar.dart';
+import '../event/event_screen.dart';
 
 /// The coin shop: power-ups for coins, plus a rewarded ad fallback.
 class ShopScreen extends StatelessWidget {
@@ -114,7 +113,8 @@ class ShopScreen extends StatelessWidget {
                                     services.inventory.ownsSkin(skin),
                                 worn: services.inventory.skin.value == skin,
                                 affordable: skin == null ||
-                                    services.wallet.canAfford(skin.price),
+                                    skin.price == null ||
+                                    services.wallet.canAfford(skin.price!),
                                 onTap: () => _pickSkin(context, services, skin),
                               ),
                             ),
@@ -166,7 +166,16 @@ class ShopScreen extends StatelessWidget {
       services.audio.play(GameSound.buttonClick);
       return;
     }
-    if (!await services.wallet.spend(skin.price)) {
+    final int? price = skin.price;
+    if (price == null) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (BuildContext context) => const EventScreen(),
+        ),
+      );
+      return;
+    }
+    if (!await services.wallet.spend(price)) {
       if (context.mounted) {
         showToast(context, strings.t('shop.notEnough'));
       }
@@ -538,8 +547,16 @@ class _SkinRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: CustomPaint(
-                  size: const Size(100, 32),
-                  painter: _SkinPreviewPainter(
+                  // Fewer blocks on narrow phones, so the name keeps its room.
+                  size: Size(
+                    switch (MediaQuery.sizeOf(context).width) {
+                      < 340 => 32,
+                      < 380 => 66,
+                      _ => 100,
+                    },
+                    32,
+                  ),
+                  painter: SkinPreviewPainter(
                     skin?.block ?? palette.style.block,
                   ),
                 ),
@@ -565,7 +582,9 @@ class _SkinRow extends StatelessWidget {
                           ? Icons.check_rounded
                           : owned
                               ? Icons.brush_rounded
-                              : Icons.paid_rounded,
+                              : skin?.price == null
+                                  ? Icons.auto_awesome_rounded
+                                  : Icons.paid_rounded,
                       size: 16,
                       color: !owned && affordable ? AppColors.gold : ink,
                     ),
@@ -575,7 +594,9 @@ class _SkinRow extends StatelessWidget {
                           ? strings.t('shop.worn')
                           : owned
                               ? strings.t('shop.wear')
-                              : '${skin!.price}',
+                              : skin?.price == null
+                                  ? strings.t('event.short')
+                                  : '${skin!.price}',
                       style: text.labelLarge?.copyWith(
                         color: ink,
                         fontWeight: FontWeight.w800,
@@ -590,26 +611,4 @@ class _SkinRow extends StatelessWidget {
       ),
     );
   }
-}
-
-class _SkinPreviewPainter extends CustomPainter {
-  const _SkinPreviewPainter(this.style);
-
-  final BlockStyle style;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    for (int i = 0; i < 3; i++) {
-      BlockPainter.paint(
-        canvas,
-        Rect.fromLTWH(i * 34.0, 0, 32, 32),
-        PiecePalette.all[i * 2],
-        style: style,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SkinPreviewPainter oldDelegate) =>
-      oldDelegate.style != style;
 }

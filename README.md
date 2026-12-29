@@ -188,6 +188,14 @@ offer — with the current bonus on the label. The main menu shows the same `+N`
 pill on the daily card, and the streak chip keeps counting a run that was played
 yesterday but not yet today.
 
+#### Weekly event: Star Hunt
+
+Every finished run earns stars: 1 per line, 2 per combo step, 6 per Adventure
+level won, 10 for the Daily Challenge. One of the four pays double and changes
+every Monday. Five steps (20, 50, 90, 140, 200 stars) pay coins; the last one
+unlocks the Galaxy blocks, which are not for sale, or 150 coins once they are
+owned. Everything runs on the device (`lib/game/events/event_service.dart`).
+
 Coins buy consumable power-ups, spent from the power bar under the board:
 
 | Power-up | Price | Effect |
@@ -421,6 +429,7 @@ flutter test
 | `test/game_controller_test.dart` | run lifecycle, moves, rotation, pause, game over, second chance, Zen refill, restart, records, daily, hints, coins, power-ups |
 | `test/economy_test.dart` | wallet add/spend/persist, inventory add/consume/persist, shop catalogue |
 | `test/adventure_test.dart` | gems, level fairness (a bot wins every level), stars and coins, weekly quests, result copy, dialogs in both languages |
+| `test/event_test.dart` | weekly event: stars, doubled source, week change, damaged save, skin reward, shop entry |
 | `test/achievements_test.dart` | catalogue integrity, engine thresholds, mode gating, controller persist/sync/reset |
 | `test/persistence_test.dart` | storage round trips, settings, stats, leaderboard ranking, daily seeds, formatting, localisation |
 | `test/audit_test.dart` | full function audit: date keys, storage, stats, daily streak/prune/ladder, leaderboard ranks, achievements, wallet, inventory, settings reset, pure logic, revive/smash tools, controller guards |

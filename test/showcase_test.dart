@@ -23,19 +23,23 @@ import 'package:gridpop/core/theme/app_theme.dart';
 import 'package:gridpop/core/theme/visual_style.dart';
 import 'package:gridpop/core/utils/date_keys.dart';
 import 'package:gridpop/core/utils/seeded_random.dart';
+import 'package:gridpop/game/events/event_service.dart';
 import 'package:gridpop/game/models/game_mode.dart';
 import 'package:gridpop/game/models/placement_outcome.dart';
+import 'package:gridpop/game/quests/quest_service.dart';
 import 'package:gridpop/game/services/daily_service.dart';
 import 'package:gridpop/game/services/game_controller.dart';
 import 'package:gridpop/game/services/haptics_service.dart';
 import 'package:gridpop/game/services/leaderboard_service.dart';
 import 'package:gridpop/screens/achievements/achievements_screen.dart';
 import 'package:gridpop/screens/daily/daily_screen.dart';
+import 'package:gridpop/screens/event/event_screen.dart';
 import 'package:gridpop/screens/game/game_screen.dart';
 import 'package:gridpop/screens/home/home_screen.dart';
 import 'package:gridpop/screens/settings/settings_screen.dart';
 import 'package:gridpop/screens/shop/shop_screen.dart';
 import 'package:gridpop/shop/ad_reward_service.dart';
+import 'package:gridpop/shop/shop_item.dart';
 import 'package:gridpop/state/achievements_controller.dart';
 import 'package:gridpop/state/app_scope.dart';
 import 'package:gridpop/state/inventory_controller.dart';
@@ -154,8 +158,14 @@ Widget _frame(
     services: services,
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(style: style),
-      darkTheme: AppTheme.dark(style: style),
+      theme: AppTheme.light(
+        style: style,
+        block: services.inventory.skin.value?.block,
+      ),
+      darkTheme: AppTheme.dark(
+        style: style,
+        block: services.inventory.skin.value?.block,
+      ),
       themeMode: ThemeMode.dark,
       home: child,
     ),
@@ -251,9 +261,13 @@ void main() {
   Future<void> shootGame(
     WidgetTester tester,
     String name,
-    VisualStyle style,
-  ) async {
+    VisualStyle style, {
+    BlockSkin? skin,
+  }) async {
     final AppServices services = await _seededServices(style: style);
+    if (skin != null) {
+      await services.inventory.addSkin(skin);
+    }
     final GameController controller = GameController(
       stats: services.stats,
       leaderboard: services.leaderboard,
@@ -304,6 +318,24 @@ void main() {
   testWidgets('game-retro', (WidgetTester tester) async {
     await shootGame(tester, 'game-retro', VisualStyle.retro);
   }, skip: !_enabled || (_only.isNotEmpty && !_only.contains('game-retro')));
+
+  testWidgets('game-galaxy', (WidgetTester tester) async {
+    await shootGame(
+      tester,
+      'game-galaxy',
+      VisualStyle.aurora,
+      skin: BlockSkin.galaxy,
+    );
+  }, skip: !_enabled || (_only.isNotEmpty && !_only.contains('game-galaxy')));
+
+  testWidgets('event', (WidgetTester tester) async {
+    final AppServices services = await _seededServices();
+    await services.event.record(
+      const QuestRun(lines: 104, pieces: 0, score: 0, bestCombo: 0),
+    );
+    await services.event.claim(EventService.tiers.first);
+    await _capture(tester, services, const EventScreen(), 'event');
+  }, skip: !_enabled || (_only.isNotEmpty && !_only.contains('event')));
 
   testWidgets('settings', (WidgetTester tester) async {
     final AppServices services = await _seededServices(style: VisualStyle.neon);

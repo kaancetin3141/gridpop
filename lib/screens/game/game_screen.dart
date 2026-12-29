@@ -136,6 +136,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         wallet: services.wallet,
         adventure: services.adventure,
         quests: services.quests,
+        event: services.event,
         preferredBoardSize: services.settings.boardSize,
       );
       _ownsController = true;

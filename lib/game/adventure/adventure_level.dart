@@ -96,7 +96,7 @@ class AdventureLevel {
 class AdventureCatalog {
   const AdventureCatalog._();
 
-  static const int count = 40;
+  static const int count = 80;
 
   static final List<AdventureLevel> all =
       List<AdventureLevel>.unmodifiable(<AdventureLevel>[
@@ -107,7 +107,44 @@ class AdventureCatalog {
   static AdventureLevel? byNumber(int number) =>
       number < 1 || number > count ? null : all[number - 1];
 
-  static AdventureLevel _build(int n) {
+  static AdventureLevel _build(int n) => n <= 40 ? _first(n) : _second(n);
+
+  /// Levels 41 to 80: not longer than the first forty but tighter, with fuller
+  /// boards and fewer spare pieces.
+  static AdventureLevel _second(int n) {
+    final int step = (n - 41) ~/ 3; // 0 to 13
+    switch (n % 3) {
+      case 1:
+        final int lines = 9 + step;
+        return AdventureLevel(
+          number: n,
+          goal: AdventureGoal.lines,
+          target: lines,
+          moves: lines * 5 ~/ 2 + 5,
+          blocks: 14 + step ~/ 2,
+        );
+      case 2:
+        final int score = 320 + step * 25;
+        return AdventureLevel(
+          number: n,
+          goal: AdventureGoal.score,
+          target: score,
+          moves: 29 + step * 3 ~/ 2,
+          blocks: 14 + step ~/ 2,
+        );
+      default:
+        final int gems = 9 + step ~/ 2;
+        return AdventureLevel(
+          number: n,
+          goal: AdventureGoal.gems,
+          target: gems,
+          moves: 6 + gems * 2,
+          blocks: gems + 7,
+        );
+    }
+  }
+
+  static AdventureLevel _first(int n) {
     // The goals rotate so two levels in a row never ask for the same thing.
     switch (n % 3) {
       case 1:

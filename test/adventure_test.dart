@@ -18,6 +18,7 @@ import 'package:gridpop/game/models/piece_slot.dart';
 import 'package:gridpop/game/quests/quest_service.dart';
 import 'package:gridpop/game/services/game_controller.dart';
 import 'package:gridpop/screens/adventure/adventure_screen.dart';
+import 'package:gridpop/screens/event/event_screen.dart';
 import 'package:gridpop/screens/game/game_screen.dart';
 import 'package:gridpop/screens/game/widgets/game_over_dialog.dart';
 import 'package:gridpop/screens/game/widgets/pause_dialog.dart';
@@ -37,6 +38,7 @@ GameController controllerFor(AppServices s) => GameController(
       wallet: s.wallet,
       adventure: s.adventure,
       quests: s.quests,
+      event: s.event,
     );
 
 /// Rates a board for the gem bot: few gems, and full lines through the rest.
@@ -495,6 +497,7 @@ void main() {
           HomeScreen(),
           AdventureScreen(),
           QuestsScreen(),
+          EventScreen(),
           GameScreen(mode: GameMode.adventure, level: 39),
         ]) {
           await tester.pumpWidget(app(buildServices(), screen));

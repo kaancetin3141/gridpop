@@ -36,6 +36,7 @@ class BlockPainter {
       BlockStyle.gem => size * 0.20,
       BlockStyle.wood => size * 0.14,
       BlockStyle.ice => size * 0.22,
+      BlockStyle.galaxy => size * 0.24,
     };
   }
 
@@ -89,6 +90,9 @@ class BlockPainter {
         return;
       case BlockStyle.ice:
         _paintIce(canvas, target, color, alpha);
+        return;
+      case BlockStyle.galaxy:
+        _paintGalaxy(canvas, target, color, alpha);
         return;
     }
 
@@ -597,6 +601,98 @@ class BlockPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = mathMax(1, s * 0.05)
         ..color = Colors.white.withOpacity(0.62 * alpha),
+    );
+  }
+
+  /// Glass block with a night sky inside: the piece colour is the nebula and
+  /// the rim, so colours stay as easy to tell apart as in the other skins.
+  static void _paintGalaxy(
+    Canvas canvas,
+    Rect rect,
+    PieceColor color,
+    double alpha,
+  ) {
+    final double s = rect.shortestSide;
+    final RRect body = _body(rect, BlockStyle.galaxy);
+    final Color night = Color.lerp(color.dark, const Color(0xFF0A0830), 0.62)!;
+    Offset at(double x, double y) =>
+        Offset(rect.left + rect.width * x, rect.top + rect.height * y);
+    _dropShadow(canvas, body, alpha);
+    canvas.drawRRect(body, Paint()..color = night.withOpacity(alpha));
+
+    canvas.save();
+    canvas.clipRRect(body);
+    // Nebula: one wide cloud and a hot core, both off centre.
+    void cloud(Offset center, double radius, Color tint, double strength) {
+      canvas.drawRect(
+        rect,
+        Paint()
+          ..shader = ui.Gradient.radial(
+            center,
+            radius,
+            <Color>[
+              tint.withOpacity(strength * alpha),
+              tint.withOpacity(strength * 0.55 * alpha),
+              tint.withOpacity(0),
+            ],
+            <double>[0, 0.45, 1],
+          ),
+      );
+    }
+
+    cloud(at(0.34, 0.70), s * 0.80, color.base, 1);
+    cloud(at(0.74, 0.26), s * 0.46, color.light, 0.60);
+    cloud(at(0.36, 0.66), s * 0.30, Colors.white, 0.55);
+
+    // Orbit ring around the core.
+    canvas.save();
+    canvas.translate(at(0.36, 0.66).dx, at(0.36, 0.66).dy);
+    canvas.rotate(-0.45);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset.zero, width: s * 0.78, height: s * 0.24),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = mathMax(0.8, s * 0.028)
+        ..color = Colors.white.withOpacity(0.55 * alpha),
+    );
+    canvas.restore();
+
+    // Stars: one big four point sparkle and a few dots.
+    final Paint star = Paint()..color = Colors.white.withOpacity(0.95 * alpha);
+    final Offset big = at(0.72, 0.29);
+    final double reach = s * 0.15;
+    canvas.drawPath(
+      Path()
+        ..moveTo(big.dx, big.dy - reach)
+        ..quadraticBezierTo(big.dx, big.dy, big.dx + reach, big.dy)
+        ..quadraticBezierTo(big.dx, big.dy, big.dx, big.dy + reach)
+        ..quadraticBezierTo(big.dx, big.dy, big.dx - reach, big.dy)
+        ..quadraticBezierTo(big.dx, big.dy, big.dx, big.dy - reach),
+      star,
+    );
+    for (final (double x, double y, double r) in const <(double, double, double)>[
+      (0.24, 0.24, 0.030),
+      (0.45, 0.16, 0.018),
+      (0.84, 0.58, 0.026),
+      (0.68, 0.84, 0.020),
+    ]) {
+      canvas.drawCircle(at(x, y), mathMax(0.5, s * r), star);
+    }
+    canvas.restore();
+
+    canvas.drawRRect(
+      body.deflate(s * 0.03),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = mathMax(1, s * 0.06)
+        ..shader = ui.Gradient.linear(
+          rect.topLeft,
+          rect.bottomRight,
+          <Color>[
+            Color.lerp(color.light, Colors.white, 0.45)!.withOpacity(alpha),
+            color.base.withOpacity(alpha),
+          ],
+        ),
     );
   }
 

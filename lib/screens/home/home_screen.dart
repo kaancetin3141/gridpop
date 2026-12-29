@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/utils/score_format.dart';
 import '../../game/adventure/adventure_level.dart';
+import '../../game/events/event_service.dart';
 import '../../game/models/game_mode.dart';
 import '../../state/app_scope.dart';
 import '../../widgets/animations/motion.dart';
@@ -18,6 +19,7 @@ import '../daily/daily_screen.dart';
 import '../game/game_screen.dart';
 import '../how_to_play/how_to_play_screen.dart';
 import '../leaderboard/leaderboard_screen.dart';
+import '../event/event_screen.dart';
 import '../quests/quests_screen.dart';
 import '../settings/settings_screen.dart';
 import '../shop/shop_screen.dart';
@@ -43,6 +45,7 @@ class HomeScreen extends StatelessWidget {
           services.achievements,
           services.adventure,
           services.quests,
+          services.event,
         ]),
         builder: (BuildContext context, Widget? child) {
           final int best = services.stats.highScore;
@@ -84,6 +87,24 @@ class HomeScreen extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 12),
+              MenuTile(
+                icon: Icons.auto_awesome_rounded,
+                label: strings.t('event.title'),
+                subtitle: services.event.claimableCount > 0
+                    ? strings.t('quests.ready')
+                    : '${services.event.points} / '
+                        '${EventService.tiers.last.points} '
+                        '${strings.t('event.stars')}',
+                tint: AppColors.violet,
+                onTap: () {
+                  services.audio.play(GameSound.buttonClick);
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (BuildContext context) => const EventScreen(),
+                    ),
+                  );
+                },
+              ),
               MenuTile(
                 icon: Icons.map_rounded,
                 label: strings.t('modes.adventure'),
