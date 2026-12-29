@@ -84,10 +84,12 @@ class ShopScreen extends StatelessWidget {
                                 onBuy: () => _buy(context, services, item),
                               ),
                             ),
-                          const SizedBox(height: AppSpacing.sm),
-                          _AdCard(
-                            onWatch: () => _watchAd(context, services),
-                          ),
+                          if (services.ads.available) ...<Widget>[
+                            const SizedBox(height: AppSpacing.sm),
+                            _AdCard(
+                              onWatch: () => _watchAd(context, services),
+                            ),
+                          ],
                         ],
                       ),
                     ),

@@ -94,9 +94,12 @@ class DailyService extends ChangeNotifier {
   int get todayStars => todayResult?.stars ?? 0;
 
   /// Number of consecutive days played, counting backwards from today.
-  int get streak {
+  int get streak => streakAt(currentDateKey);
+
+  /// Number of consecutive days played, counting backwards from [dateKey].
+  int streakAt(String dateKey) {
     int count = 0;
-    DateTime cursor = DateKeys.parseKey(currentDateKey);
+    DateTime cursor = DateKeys.parseKey(dateKey);
     while (true) {
       final String key = DateKeys.key(cursor);
       if (!_results.containsKey(key)) {
@@ -166,8 +169,14 @@ class DailyService extends ChangeNotifier {
 
   /// Stores the result of a finished run. Only the best score of the day is
   /// kept, and re-submitting simply updates it.
-  Future<void> submit({required int score, required int stars}) async {
-    final String key = currentDateKey;
+  ///
+  /// [dateKey] is the day whose board was played, today by default.
+  Future<void> submit({
+    required int score,
+    required int stars,
+    String? dateKey,
+  }) async {
+    final String key = dateKey ?? currentDateKey;
     final DailyResult? existing = _results[key];
     if (existing != null && existing.score >= score) {
       return;
@@ -185,13 +194,17 @@ class DailyService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Keeps at most 30 days of history so storage stays tiny.
+  /// Days of history kept. The streak is counted from this history, so this
+  /// is also the longest streak the game can show.
+  static const int historyDays = 1000;
+
+  /// Drops the oldest days so storage stays bounded.
   Future<void> _prune() async {
-    if (_results.length <= 30) {
+    if (_results.length <= historyDays) {
       return;
     }
     final List<String> keys = _results.keys.toList(growable: false)..sort();
-    for (final String key in keys.take(_results.length - 30)) {
+    for (final String key in keys.take(_results.length - historyDays)) {
       _results.remove(key);
     }
   }
@@ -203,7 +216,7 @@ class DailyService extends ChangeNotifier {
     }
     raw.forEach((String key, Object? value) {
       // Drop junk keys: a forged key would otherwise sort before the real days
-      // and push today's result out of the 30 day window on the next prune.
+      // and push today's result out of the history window on the next prune.
       if (!DateKeys.isValidKey(key)) {
         return;
       }

@@ -257,7 +257,7 @@ void main() {
           reason: 'only today is real; future days do not chain backwards');
     });
 
-    test('a massive history is pruned to the newest 30 days', () async {
+    test('a massive history is pruned to the history window', () async {
       final StorageManager storage = StorageManager.inMemory();
       final Map<String, dynamic> seed = <String, dynamic>{};
       for (int i = 1; i <= 5000; i++) {
@@ -269,8 +269,9 @@ void main() {
       await daily.submit(score: 1, stars: 0);
 
       expect(daily.resultFor(_dayFromNow(-1)), isNotNull);
-      expect(daily.resultFor(_dayFromNow(-29)), isNotNull);
-      expect(daily.resultFor(_dayFromNow(-30)), isNull);
+      expect(daily.resultFor(_dayFromNow(-(DailyService.historyDays - 1))),
+          isNotNull);
+      expect(daily.resultFor(_dayFromNow(-DailyService.historyDays)), isNull);
       expect(daily.resultFor(_dayFromNow(-5000)), isNull);
     });
 

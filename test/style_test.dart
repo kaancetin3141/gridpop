@@ -129,7 +129,7 @@ Widget wrap(Widget child, {VisualStyle style = VisualStyle.aurora}) {
     daily: DailyService(storage),
     wallet: WalletController(storage),
     inventory: InventoryController(storage),
-    ads: const AdRewardService(),
+    ads: const AdRewardService(available: true),
     achievements: AchievementsController(storage),
   );
   return AppScope(

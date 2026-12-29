@@ -96,6 +96,36 @@ void main() {
     });
   });
 
+  test('pausing does not count the played time twice', () async {
+    final Harness harness = Harness();
+    await harness.controller.start(mode: GameMode.classic);
+    await Future<void>.delayed(const Duration(milliseconds: 2100));
+    harness.controller.pause();
+    harness.controller.resume();
+    await harness.controller.finish();
+
+    final GameEvent end = harness.controller
+        .drainEvents()
+        .firstWhere((GameEvent e) => e.type == GameEventType.gameOver);
+    expect((end.payload! as GameEndSummary).playSeconds, 2);
+  });
+
+  test('a zero score daily run does not use up the reward', () async {
+    final Harness harness = Harness();
+    await harness.controller.start(mode: GameMode.daily);
+    await harness.controller.finish();
+    final int before = harness.wallet.coins;
+
+    await harness.controller.start(mode: GameMode.daily);
+    final _LegalMove? play = _firstLegalPlacement(harness.controller);
+    expect(play, isNotNull);
+    _playMove(harness.controller, play!);
+    harness.controller.completePlacement();
+    expect(harness.controller.state.score, greaterThan(0));
+    await harness.controller.finish();
+    expect(harness.wallet.coins, greaterThan(before));
+  });
+
   group('GameController - moves', () {
     test('a used slot stays empty until the whole tray is played', () async {
       final Harness harness = Harness();

@@ -292,10 +292,11 @@ void main() {
       expect(daily.streak, 3, reason: 'today, -1 and -2 are consecutive');
     });
 
-    test('pruning keeps exactly 30 days and never drops recent days', () async {
+    test('pruning keeps the history window and never drops recent days', () async {
       final StorageManager storage = StorageManager.inMemory();
       final Map<String, dynamic> seed = <String, dynamic>{};
-      for (int i = 1; i <= 35; i++) {
+      const int kept = DailyService.historyDays;
+      for (int i = 1; i <= kept + 5; i++) {
         seed[_dayFromNow(-i)] = <String, dynamic>{'score': i, 'stars': 1};
       }
       storage.setString(StorageKeys.dailyRecord, jsonEncode(seed));
@@ -304,9 +305,19 @@ void main() {
       await daily.submit(score: 100, stars: 3);
 
       expect(daily.resultFor(_dayFromNow(-1)), isNotNull);
-      expect(daily.resultFor(_dayFromNow(-29)), isNotNull);
-      expect(daily.resultFor(_dayFromNow(-30)), isNull);
-      expect(daily.resultFor(_dayFromNow(-35)), isNull);
+      expect(daily.resultFor(_dayFromNow(-(kept - 1))), isNotNull);
+      expect(daily.resultFor(_dayFromNow(-kept)), isNull);
+      expect(daily.streak, kept, reason: 'the streak is not capped at 30');
+    });
+
+    test('a run that ends after midnight counts for the day it started',
+        () async {
+      final DailyService daily = DailyService(StorageManager.inMemory());
+      await daily.submit(score: 90, stars: 1, dateKey: _dayFromNow(-1));
+      expect(daily.isCompletedToday, isFalse);
+      expect(daily.resultFor(_dayFromNow(-1))?.score, 90);
+      expect(daily.streakAt(_dayFromNow(-1)), 1);
+      expect(daily.previousStreak, 1);
     });
 
     test('reset forgets the history', () async {
